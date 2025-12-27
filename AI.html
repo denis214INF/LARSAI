@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>LarsAI Chat</title>
+    <style>
+        body { background: #0b0e14; color: #e1e1e1; font-family: 'Segoe UI', sans-serif; margin: 0; display: flex; flex-direction: column; height: 100vh; }
+        header { background: #161b22; padding: 15px; text-align: center; border-bottom: 2px solid #38bdf8; }
+        #chat { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 15px; }
+        .msg { padding: 12px 18px; border-radius: 15px; max-width: 80%; line-height: 1.4; }
+        .user { background: #38bdf8; color: #000; align-self: flex-end; }
+        .ai { background: #21262d; align-self: flex-start; border: 1px solid #30363d; }
+        .input-area { padding: 20px; background: #161b22; display: flex; gap: 10px; }
+        input { flex: 1; padding: 12px; border-radius: 8px; border: 1px solid #30363d; background: #0d1117; color: white; outline: none; }
+        button { background: #38bdf8; color: black; border: none; padding: 10px 25px; border-radius: 8px; font-weight: bold; cursor: pointer; }
+        button:disabled { opacity: 0.5; cursor: not-allowed; }
+    </style>
+</head>
+<body>
+
+<header>
+    <h2 style="margin:0; color: #38bdf8;">LarsAI Interface</h2>
+</header>
+
+<div id="chat">
+    <div class="msg ai">Привет! Я твоя нейросеть, работающая через OpenRouter. Ключ установлен, я готов к общению!</div>
+</div>
+
+<div class="input-area">
+    <input type="text" id="userInput" placeholder="Напиши что-нибудь..." onkeypress="if(event.key==='Enter') send()">
+    <button id="sendBtn" onclick="send()">ОТПРАВИТЬ</button>
+</div>
+
+<script>
+    // Твой ключ уже здесь
+    const API_KEY = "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"; 
+
+    async function send() {
+        const input = document.getElementById('userInput');
+        const btn = document.getElementById('sendBtn');
+        const chat = document.getElementById('chat');
+        const text = input.value.trim();
+        
+        if (!text) return;
+
+        // Блокируем ввод, пока ждем ответ
+        input.disabled = true;
+        btn.disabled = true;
+
+        // Показываем сообщение пользователя
+        const uDiv = document.createElement('div');
+        uDiv.className = 'msg user';
+        uDiv.innerText = text;
+        chat.appendChild(uDiv);
+        input.value = '';
+
+        // Заглушка для ответа ИИ
+        const aiDiv = document.createElement('div');
+        aiDiv.className = 'msg ai';
+        aiDiv.innerText = "Думаю...";
+        chat.appendChild(aiDiv);
+        chat.scrollTop = chat.scrollHeight;
+
+        try {
+            const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+                method: "POST",
+                headers: {
+                    "Authorization": `Bearer ${API_KEY}`,
+                    "Content-Type": "application/json",
+                    "HTTP-Referer": "http://localhost",
+                    "X-Title": "LarsAI Chat"
+                },
+                body: JSON.stringify({
+                    "model": "meta-llama/llama-3.1-8b-instruct:free", // Бесплатная модель
+                    "messages": [{"role": "user", "content": text}]
+                })
+            });
+
+            const data = await response.json();
+            
+            if (data.choices && data.choices[0]) {
+                aiDiv.innerText = data.choices[0].message.content;
+            } else {
+                aiDiv.innerText = "Ошибка: " + (data.error?.message || "Не удалось получить ответ.");
+                console.error("Ошибка API:", data);
+            }
+        } catch (e) {
+            aiDiv.innerText = "Ошибка сети. Проверь консоль (F12).";
+            console.error("Network Error:", e);
+        } finally {
+            input.disabled = false;
+            btn.disabled = false;
+            input.focus();
+            chat.scrollTop = chat.scrollHeight;
+        }
+    }
+</script>
+
+</body>
+</html>
